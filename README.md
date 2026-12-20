@@ -95,8 +95,8 @@ match.
 
 Broadcasts are comma-separated links. English and Russian broadcast languages are shown as `🇺🇸` and
 `🇷🇺`; other language codes remain visible as text. In the default mode, the complete label and its
-details — for example, `Twitch (🇷🇺 main)` — open the stream. A self-hosted bot can replace a known
-provider name with a custom emoji; the complete parenthesized details remain linked.
+details, such as `Twitch (🇷🇺 main)`, open the stream. A self-hosted bot can replace a known provider
+name with a custom emoji; the complete parenthesized details remain linked.
 
 ### Use favorites
 
@@ -158,19 +158,10 @@ terminal.
 You need:
 
 - [Git](https://git-scm.com/downloads)
-- [Node.js](https://nodejs.org/en/download)
+- [Node.js](https://nodejs.org/en/download) in the range declared in `package.json`
 - [Bun](https://bun.sh/docs/installation)
 - A free [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - A Telegram account
-
-After installing the tools, close and reopen the terminal. These commands should print their
-versions instead of an error:
-
-```bash
-git --version
-node --version
-bun --version
-```
 
 On Windows, use WSL or Git Bash for the commands in this guide.
 
@@ -225,7 +216,7 @@ Press `Ctrl+C` in the terminal to stop the bot.
 
 Local development uses Telegram long polling, which removes any existing webhook for the same bot.
 After the production bot is deployed, either use a second BotFather bot for local development or run
-`bun deploy` again when local testing is finished.
+`bun run deploy` again when local testing is finished.
 
 ### 5. Create the Cloudflare database
 
@@ -250,7 +241,7 @@ top-level Worker `name` if you want a different name in the Cloudflare dashboard
 Deploy the Worker and connect it to Telegram:
 
 ```bash
-bun deploy
+bun run deploy
 ```
 
 The command uploads the secrets from `.dev.vars`, applies remote D1 migrations, deploys the Worker,
@@ -259,7 +250,7 @@ webhook URL. When it finishes successfully, open the bot in Telegram and send `/
 
 Keep a secure backup of `.dev.vars`. In particular, `PS_MASTER_KEY` must not change after users have
 connected PandaScore tokens: a different key cannot decrypt the existing tokens. Re-running
-`bun deploy` with the same file is safe.
+`bun run deploy` with the same file is safe.
 
 ### 7. Set the BotFather artwork
 
@@ -276,11 +267,12 @@ the bot and open **Edit Bot**:
 
 The public [`Dota 2 Stream Providers`](https://t.me/addemoji/Dota2StreamProviders) pack and its IDs
 are already configured. If the account that owns the bot has Telegram Premium, set
-`TELEGRAM_PREMIUM` to `"true"` in `wrangler.jsonc`, run `bun check:all` and deploy. Users do not
-need Premium. Otherwise, keep the default `"false"` and the bot will use complete text links. The
-ordinary emoji assigned while creating the pack exist only as Telegram's mandatory custom-emoji
-placeholders. Telegram may display a placeholder in system notifications or forwarded messages where
-the custom emoji cannot be rendered; the bot never uses it as a standalone provider label.
+`TELEGRAM_PREMIUM` to `"true"` in `wrangler.jsonc`, run `bun run test && bun run build`, and then
+`bun run deploy`. Users do not need Premium. Otherwise, keep the default `"false"` and the bot will
+use complete text links. The ordinary emoji assigned while creating the pack exist only as
+Telegram's mandatory custom-emoji placeholders. Telegram may display a placeholder in system
+notifications or forwarded messages where the custom emoji cannot be rendered; the bot never uses it
+as a standalone provider label.
 
 To rebuild an icon or create an independent pack, follow the short
 [`PACK.md`](assets/custom-emoji/dota2-stream-providers/PACK.md) guide. The repository keeps only the
@@ -296,8 +288,8 @@ this repository to your GitHub account and connect that fork through Cloudflare 
 2. Under **API token**, select or create a token that can deploy Workers and has **Account** ->
    **D1** -> **Edit** for the target account.
 3. Set the production branch to `main`.
-4. Set the build command to `bun check:all`.
-5. Set the deploy command to `bun deploy`.
+4. Set the build command to `bun run test && bun run build`.
+5. Set the deploy command to `bun run deploy`.
 6. Disable non-production branch builds unless you need preview deployments.
 7. Add `BOT_TOKEN` and `WEBHOOK_SECRET` as build secrets. Use the same values as in `.dev.vars`.
 
@@ -328,10 +320,10 @@ Runtime configuration is validated in `src/config.ts`.
 | `TELEGRAM_PREMIUM` | `wrangler.jsonc` variable | No       | Whether the bot owner has Premium; defaults to `false`  |
 | `DB`               | D1 binding                | Yes      | D1 database for tokens, favorites, and preferences      |
 
-`bun dev` and `bun deploy` synchronize `BOT_NAME` and `BOT_USERNAME` with the BotFather bot.
+`bun dev` and `bun run deploy` synchronize `BOT_NAME` and `BOT_USERNAME` with the BotFather bot.
 `WEBHOOK_SECRET` must have the same value in the deployed Worker and in the environment that runs
-`bun deploy`. `TELEGRAM_PREMIUM` accepts only `"true"` or `"false"`; valid provider IDs are still
-required before the enabled mode can render custom emoji.
+`bun run deploy`. `TELEGRAM_PREMIUM` accepts only `"true"` or `"false"`; valid provider IDs are
+still required before the enabled mode can render custom emoji.
 
 ## Data and security
 
@@ -370,41 +362,15 @@ Cloudflare account and use a private D1 database. The complete source is availab
 
 ## Development
 
-Run the complete local gate:
+Requires `actionlint` for local checks and `cog` for commit hooks, in addition to the self-hosting
+tools.
 
 ```bash
 bun check:all
 ```
 
-Use `bun check:fix` to apply supported fixes before the full check.
-
-Focused commands:
-
-```bash
-bun lint           # Bun formatting and Oxlint
-bun lint:fix       # Oxlint fixes and Bun formatting
-bun check:types    # Generate Worker types and run TypeScript
-bun run build      # Run a dry deployment build
-bun check:unused   # Knip
-bun check:vulns    # Production dependency audit
-bun run test       # Vitest
-bun test:coverage  # Coverage thresholds
-```
-
-## Project structure
-
-```text
-assets/botfather/     Ready-to-upload Telegram bot artwork
-assets/custom-emoji/  Ready-to-upload stream-provider emoji and its short guide
-migrations/           D1 schema migrations
-scripts/              Local development and production deployment entry points
-src/api/              PandaScore client and response schemas
-src/bot/              grammY handlers, keyboards, messages, and runtime helpers
-src/locales/          Static English and Russian translations
-src/storage/          D1 token, favorite, and preference stores
-tests/                Worker, API, storage, message, and handler tests
-wrangler.jsonc        Cloudflare Worker, D1, variables, and observability configuration
-```
+Use `bun check:fix` to apply supported fixes before the full check, or `bun check:static` for
+offline static checks.
 
 ## Tech stack
 
@@ -414,7 +380,6 @@ wrangler.jsonc        Cloudflare Worker, D1, variables, and observability config
 - PandaScore REST API
 - i18next, ky, Zod
 - Vitest with the Cloudflare Workers pool
-- Bun fmt, Oxlint with Ultracite rules, Knip, Lefthook, commitlint
 
 ## License
 

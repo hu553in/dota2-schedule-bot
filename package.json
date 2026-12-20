@@ -10,42 +10,40 @@
   "type": "module",
   "scripts": {
     "build": "wrangler deploy --dry-run",
-    "dev": "node scripts/dev.ts",
-    "lint": "bun fmt --check && oxlint",
-    "lint:fix": "oxlint --fix || oxlint --fix; bun fmt && oxlint",
-    "check:hooks": "lefthook validate",
-    "check:workflows": "bunx --minimum-release-age 259200 github-actionlint",
-    "check:types": "wrangler types --env-file .dev.vars.example && bun check",
-    "check:unused": "knip",
-    "check:vulns": "bun audit --prod --audit-level=high",
-    "test": "vitest run",
-    "test:coverage": "bun run test --coverage",
-    "check:all": "bun lint && bun check:hooks && bun check:workflows && bun check:types && bun run build && bun check:unused && bun check:vulns && bun test:coverage",
+    "check:all": "bun check:static && bun run build && bun check:vulns && bun run test --coverage",
     "check:fix": "bun lint:fix && bun check:all",
-    "deploy": "node scripts/deploy.ts",
-    "prepare": "if [ -n \"${CI:-}\" ] || [ \"${LEFTHOOK:-}\" = \"0\" ]; then exit 0; fi; lefthook install"
+    "check:static": "bun lint && lefthook validate && actionlint && bun check && knip",
+    "check:static:fix": "bun lint:fix && lefthook validate && actionlint && bun check && knip",
+    "check:types": "bun types:worker && bun check",
+    "check:vulns": "bun audit --prod --audit-level=high",
+    "deploy": "bun scripts/deploy.ts",
+    "deps:yolo": "bun update -i --minimum-release-age=0 && rm bun.lock && bun i --minimum-release-age=0 && bun dedupe --check",
+    "dev": "node scripts/dev.ts",
+    "lint": "bun types:worker && bun fmt --check && bun lint --no-script --max-warnings 0",
+    "lint:fix": "bun types:worker && bun lint --no-script --max-warnings 0 --fix && bun fmt",
+    "prepare": "if [ -n \"${CI:-}\" ] || [ \"${LEFTHOOK:-}\" = \"0\" ]; then exit 0; fi; lefthook install",
+    "test": "vitest run",
+    "types:worker": "wrangler types --env-file .dev.vars.example"
   },
   "dependencies": {
     "@grammyjs/parse-mode": "^2.3.0",
     "@grammyjs/stateless-question": "^4.0.0",
-    "grammy": "^1.46.0",
-    "i18next": "^27.2.2",
-    "ky": "^2.2.0",
+    "grammy": "^1.48.0",
+    "i18next": "^27.2.15",
+    "ky": "^2.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.8.5",
-    "@types/node": "^22.20.5",
-    "@vitest/coverage-istanbul": "^5.1.1",
-    "knip": "^6.47.0",
-    "lefthook": "^2.2.2",
-    "oxlint": "^1.94.0",
-    "ultracite": "^8.3.1",
-    "vitest": "^5.1.1",
-    "wrangler": "^4.165.0"
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-istanbul": "^5.1.2",
+    "knip": "^6.56.2",
+    "lefthook": "^2.3.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^26.12.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

@@ -1,12 +1,12 @@
-import ky, { isHTTPError } from "ky";
-import type { KyInstance } from "ky";
-import { z } from "zod";
+import ky, { isHTTPError } from 'ky';
+import type { KyInstance } from 'ky';
+import { z } from 'zod';
 
-import type { Page } from "../pagination.ts";
-import { matchSchema, seriesSchema, teamSchema } from "./schemas.ts";
-import type { Match, Series, Team } from "./schemas.ts";
+import type { Page } from '../pagination.ts';
+import { matchSchema, seriesSchema, teamSchema } from './schemas.ts';
+import type { Match, Series, Team } from './schemas.ts';
 
-const API_URL = "https://api.pandascore.co/";
+const API_URL = 'https://api.pandascore.co/';
 const MAX_PAGE_SIZE = 100;
 const REQUEST_TIMEOUT_MS = 3500;
 const TOTAL_TIMEOUT_MS = 5000;
@@ -23,13 +23,13 @@ interface RequestOptions {
   token: string;
 }
 
-export type EntityType = "series" | "team";
-export type MatchDirection = "past" | "running" | "upcoming";
+export type EntityType = 'series' | 'team';
+export type MatchDirection = 'past' | 'running' | 'upcoming';
 
 const MATCH_SORT: Record<MatchDirection, string> = {
-  past: "-end_at,-id",
-  running: "begin_at,id",
-  upcoming: "scheduled_at,id",
+  past: '-end_at,-id',
+  running: 'begin_at,id',
+  upcoming: 'scheduled_at,id',
 };
 
 export interface PandaScoreApiOptions {
@@ -53,8 +53,8 @@ function slugSearchTerm(value: string): string {
   return value
     .trim()
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/gu, "-")
-    .replaceAll(/^-+|-+$/gu, "");
+    .replaceAll(/[^a-z0-9]+/gu, '-')
+    .replaceAll(/^-+|-+$/gu, '');
 }
 
 function addNestedParams(
@@ -67,19 +67,15 @@ function addNestedParams(
   }
 }
 
-function collectionParams(
-  options: RequestOptions,
-  page: number,
-  perPage: number
-): URLSearchParams {
+function collectionParams(options: RequestOptions, page: number, perPage: number): URLSearchParams {
   const params = new URLSearchParams({
-    "page[number]": String(page),
-    "page[size]": String(perPage),
+    'page[number]': String(page),
+    'page[size]': String(perPage),
   });
-  addNestedParams(params, "filter", options.filter);
-  addNestedParams(params, "search", options.search);
+  addNestedParams(params, 'filter', options.filter);
+  addNestedParams(params, 'search', options.search);
   if (options.sort) {
-    params.set("sort", options.sort);
+    params.set('sort', options.sort);
   }
   return params;
 }
@@ -93,7 +89,7 @@ export class PandaScoreApi {
       retry: {
         jitter: true,
         limit: 1,
-        methods: ["get"],
+        methods: ['get'],
         retryOnTimeout: true,
       },
       timeout: REQUEST_TIMEOUT_MS,
@@ -117,12 +113,12 @@ export class PandaScoreApi {
     token: string
   ): Promise<Page<Team>> {
     return await this.#requestCollection(
-      "dota2/teams",
+      'dota2/teams',
       {
         page,
         perPage,
         search: { name: searchTerm },
-        sort: "name,id",
+        sort: 'name,id',
         token,
       },
       teamSchema
@@ -144,12 +140,12 @@ export class PandaScoreApi {
       };
     }
     return await this.#requestCollection(
-      "dota2/series",
+      'dota2/series',
       {
         page,
         perPage,
         search: { slug },
-        sort: "-begin_at,-id",
+        sort: '-begin_at,-id',
         token,
       },
       seriesSchema
@@ -165,12 +161,10 @@ export class PandaScoreApi {
     token: string
   ): Promise<Page<Match>> {
     const path =
-      type === "team"
-        ? `dota2/matches/${direction}`
-        : `series/${id}/matches/${direction}`;
+      type === 'team' ? `dota2/matches/${direction}` : `series/${id}/matches/${direction}`;
     const entityFilter = {
-      ...(type === "team" ? { opponent_id: id } : {}),
-      ...(direction === "past" ? { status: "finished" } : {}),
+      ...(type === 'team' ? { opponent_id: id } : {}),
+      ...(direction === 'past' ? { status: 'finished' } : {}),
     };
     const matches = await this.#requestCollection(
       path,
@@ -186,26 +180,19 @@ export class PandaScoreApi {
     return {
       ...matches,
       data: matches.data.filter(
-        (match) =>
-          match.opponents.some((opponent) => opponent.opponent) &&
-          (direction !== "past" || match.status === "finished")
+        match =>
+          match.opponents.some(opponent => opponent.opponent) &&
+          (direction !== 'past' || match.status === 'finished')
       ),
     };
   }
 
   async validateToken(token: string): Promise<boolean> {
     try {
-      await this.#requestCollection(
-        "dota2/teams",
-        { perPage: 1, token },
-        teamSchema
-      );
+      await this.#requestCollection('dota2/teams', { perPage: 1, token }, teamSchema);
       return true;
     } catch (error) {
-      if (
-        isHTTPError(error) &&
-        (error.response.status === 401 || error.response.status === 403)
-      ) {
+      if (isHTTPError(error) && (error.response.status === 401 || error.response.status === 403)) {
         return false;
       }
       throw error;
@@ -214,16 +201,12 @@ export class PandaScoreApi {
 
   #headers(token: string): Record<string, string> {
     return {
-      Accept: "application/json",
+      Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     };
   }
 
-  async #request<T>(
-    path: string,
-    token: string,
-    schema: z.ZodType<T>
-  ): Promise<T> {
+  async #request<T>(path: string, token: string, schema: z.ZodType<T>): Promise<T> {
     const response = await this.#http.get(path, {
       headers: this.#headers(token),
     });
@@ -242,13 +225,10 @@ export class PandaScoreApi {
       searchParams: collectionParams(options, requestedPage, requestedPageSize),
     });
     const data = z.array(schema).parse(await response.json());
-    const page =
-      integerHeader(response.headers.get("x-page"), 1) ?? requestedPage;
-    const perPage =
-      integerHeader(response.headers.get("x-per-page"), 1) ?? requestedPageSize;
-    const total = integerHeader(response.headers.get("x-total"), 0);
-    const hasNext =
-      total === null ? data.length === perPage : page * perPage < total;
+    const page = integerHeader(response.headers.get('x-page'), 1) ?? requestedPage;
+    const perPage = integerHeader(response.headers.get('x-per-page'), 1) ?? requestedPageSize;
+    const total = integerHeader(response.headers.get('x-total'), 0);
+    const hasNext = total === null ? data.length === perPage : page * perPage < total;
 
     return total === null
       ? { data, hasNext, page }

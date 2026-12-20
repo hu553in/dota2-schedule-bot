@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const PAGE_SIZE = 6;
 export const MAX_PAGE = 10_000;

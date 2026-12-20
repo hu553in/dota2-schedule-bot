@@ -1,8 +1,8 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-import { SUPPORTED_LOCALES } from "../localization.ts";
-import type { Locale } from "../localization.ts";
-import { normalizeUtcOffsetMinutes } from "../timezone.ts";
+import { SUPPORTED_LOCALES } from '../localization.ts';
+import type { Locale } from '../localization.ts';
+import { normalizeUtcOffsetMinutes } from '../timezone.ts';
 
 export interface UserPreferences {
   language: Locale | null;
@@ -25,9 +25,7 @@ export class PreferencesStore {
 
   async get(userId: number | string): Promise<UserPreferences> {
     const row = await this.#database
-      .prepare(
-        "SELECT language, utc_offset_minutes FROM user_preferences WHERE user_id = ?"
-      )
+      .prepare('SELECT language, utc_offset_minutes FROM user_preferences WHERE user_id = ?')
       .bind(String(userId))
       .first<PreferencesRow>();
     if (!row) {
@@ -36,9 +34,7 @@ export class PreferencesStore {
     return {
       language: row.language ? localeSchema.parse(row.language) : null,
       utcOffsetMinutes:
-        row.utc_offset_minutes === null
-          ? null
-          : normalizeUtcOffsetMinutes(row.utc_offset_minutes),
+        row.utc_offset_minutes === null ? null : normalizeUtcOffsetMinutes(row.utc_offset_minutes),
     };
   }
 
@@ -55,10 +51,7 @@ export class PreferencesStore {
       .run();
   }
 
-  async setUtcOffset(
-    userId: number | string,
-    offsetMinutes: null | number
-  ): Promise<void> {
+  async setUtcOffset(userId: number | string, offsetMinutes: null | number): Promise<void> {
     const normalizedUserId = String(userId);
     if (offsetMinutes === null) {
       await this.#database.batch([

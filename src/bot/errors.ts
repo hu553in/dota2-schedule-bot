@@ -1,9 +1,9 @@
-import { BotError, GrammyError, HttpError } from "grammy";
-import { isHTTPError } from "ky";
+import { BotError, GrammyError, HttpError } from 'grammy';
+import { isHTTPError } from 'ky';
 
-import { errorMessage } from "../error-message.ts";
-import type { BotContext } from "./context.ts";
-import { backHomeKeyboard, tokenKeyboard } from "./keyboards.ts";
+import { errorMessage } from '../error-message.ts';
+import type { BotContext } from './context.ts';
+import { backHomeKeyboard, tokenKeyboard } from './keyboards.ts';
 
 export async function replyApiError(
   context: BotContext,
@@ -13,23 +13,23 @@ export async function replyApiError(
   if (isHTTPError(error)) {
     const { status } = error.response;
     if (status === 401 || status === 403) {
-      await context.reply(context.t("errors.pandaScoreToken"), {
-        reply_markup: tokenKeyboard(context.t, "invalid"),
+      await context.reply(context.t('errors.pandaScoreToken'), {
+        reply_markup: tokenKeyboard(context.t, 'invalid'),
       });
       return;
     }
     if (status === 429) {
-      await context.reply(context.t("errors.pandaScoreRateLimit"), {
+      await context.reply(context.t('errors.pandaScoreRateLimit'), {
         reply_markup: backHomeKeyboard(context.t),
       });
       return;
     }
-    console.error("PandaScore request failed", {
+    console.error('PandaScore request failed', {
       message: error.message,
       status,
     });
   } else {
-    console.error("PandaScore response failed", {
+    console.error('PandaScore response failed', {
       message: errorMessage(error),
     });
   }
@@ -38,9 +38,13 @@ export async function replyApiError(
   });
 }
 
+function isBotError(error: unknown): error is BotError {
+  return error instanceof BotError;
+}
+
 export function logWebhookError(error: unknown): void {
-  if (!(error instanceof BotError)) {
-    console.error("Webhook failed", {
+  if (!isBotError(error)) {
+    console.error('Webhook failed', {
       message: errorMessage(error),
     });
     return;
@@ -52,7 +56,7 @@ export function logWebhookError(error: unknown): void {
     userId: error.ctx.from?.id,
   };
   if (error.error instanceof GrammyError) {
-    console.error("Telegram API request failed", {
+    console.error('Telegram API request failed', {
       ...metadata,
       code: error.error.error_code,
       message: error.error.description,
@@ -60,13 +64,13 @@ export function logWebhookError(error: unknown): void {
     return;
   }
   if (error.error instanceof HttpError) {
-    console.error("Telegram connection failed", {
+    console.error('Telegram connection failed', {
       ...metadata,
       message: errorMessage(error.error.error),
     });
     return;
   }
-  console.error("Bot middleware failed", {
+  console.error('Bot middleware failed', {
     ...metadata,
     message: errorMessage(error.error),
   });

@@ -1,27 +1,20 @@
-import { spawn } from "node:child_process";
-import type { ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { access, chmod, readFile, writeFile } from "node:fs/promises";
-import { isDeepStrictEqual, parseEnv } from "node:util";
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { access, chmod, readFile, writeFile } from 'node:fs/promises';
+import { isDeepStrictEqual, parseEnv } from 'node:util';
 
-import { Api, Bot } from "grammy";
-import { unstable_startWorker } from "wrangler";
+import { Api, Bot } from 'grammy';
+import { unstable_startWorker } from 'wrangler';
 
-import {
-  BOT_ALLOWED_UPDATES,
-  configureBotCommands,
-} from "../src/bot/commands.ts";
-import {
-  botTokenSchema,
-  masterKeySchema,
-  webhookSecretSchema,
-} from "../src/config.ts";
-import { errorMessage } from "../src/error-message.ts";
+import { BOT_ALLOWED_UPDATES, configureBotCommands } from '../src/bot/commands.ts';
+import { botTokenSchema, masterKeySchema, webhookSecretSchema } from '../src/config.ts';
+import { errorMessage } from '../src/error-message.ts';
 
-const DEV_VARS_PATH = ".dev.vars";
+const DEV_VARS_PATH = '.dev.vars';
 const TELEGRAM_TIMEOUT_SECONDS = 5;
-const MASTER_KEY_PLACEHOLDER = "replace_with_base64_encoded_32_random_bytes";
-const WEBHOOK_SECRET_PLACEHOLDER = "replace_with_random_secret";
+const MASTER_KEY_PLACEHOLDER = 'replace_with_base64_encoded_32_random_bytes';
+const WEBHOOK_SECRET_PLACEHOLDER = 'replace_with_random_secret';
 
 interface DevSecrets {
   botToken: string;
@@ -37,10 +30,7 @@ interface DevVars {
 function setEnvValue(source: string, key: string, value: string): string {
   const line = `${key}=${value}`;
   const expected = { ...parseEnv(source), [key]: value };
-  const pattern = new RegExp(
-    `^[\\t ]*(?:export[\\t ]+)?${key}[\\t ]*=.*$`,
-    "gmu"
-  );
+  const pattern = new RegExp(`^[\\t ]*(?:export[\\t ]+)?${key}[\\t ]*=.*$`, 'gmu');
   for (const match of source.matchAll(pattern)) {
     const start = match.index;
     const end = start + match[0].length;
@@ -49,7 +39,7 @@ function setEnvValue(source: string, key: string, value: string): string {
       return updated;
     }
   }
-  const separator = source.length === 0 || source.endsWith("\n") ? "" : "\n";
+  const separator = source.length === 0 || source.endsWith('\n') ? '' : '\n';
   return `${source}${separator}${line}\n`;
 }
 
@@ -74,7 +64,7 @@ async function loadDevSecrets(): Promise<DevSecrets> {
   const fileExists = await access(DEV_VARS_PATH)
     .then(() => true)
     .catch(() => false);
-  let source = fileExists ? await readFile(DEV_VARS_PATH, "utf-8") : "";
+  let source = fileExists ? await readFile(DEV_VARS_PATH, 'utf-8') : '';
   let values: DevVars;
   try {
     values = parseDevVars(source);
@@ -86,38 +76,22 @@ async function loadDevSecrets(): Promise<DevSecrets> {
 
   let updatedFile = false;
   if (values.BOT_TOKEN === undefined) {
-    source = setEnvValue(source, "BOT_TOKEN", "");
+    source = setEnvValue(source, 'BOT_TOKEN', '');
     updatedFile = true;
   }
   if (!masterKeySchema.safeParse(values.PS_MASTER_KEY).success) {
-    assertReplaceableSecret(
-      "PS_MASTER_KEY",
-      values.PS_MASTER_KEY,
-      MASTER_KEY_PLACEHOLDER
-    );
-    source = setEnvValue(
-      source,
-      "PS_MASTER_KEY",
-      randomBytes(32).toString("base64")
-    );
+    assertReplaceableSecret('PS_MASTER_KEY', values.PS_MASTER_KEY, MASTER_KEY_PLACEHOLDER);
+    source = setEnvValue(source, 'PS_MASTER_KEY', randomBytes(32).toString('base64'));
     updatedFile = true;
   }
   if (!webhookSecretSchema.safeParse(values.WEBHOOK_SECRET).success) {
-    assertReplaceableSecret(
-      "WEBHOOK_SECRET",
-      values.WEBHOOK_SECRET,
-      WEBHOOK_SECRET_PLACEHOLDER
-    );
-    source = setEnvValue(
-      source,
-      "WEBHOOK_SECRET",
-      randomBytes(32).toString("hex")
-    );
+    assertReplaceableSecret('WEBHOOK_SECRET', values.WEBHOOK_SECRET, WEBHOOK_SECRET_PLACEHOLDER);
+    source = setEnvValue(source, 'WEBHOOK_SECRET', randomBytes(32).toString('hex'));
     updatedFile = true;
   }
   if (updatedFile || !fileExists) {
     await writeFile(DEV_VARS_PATH, source, {
-      flag: fileExists ? "w" : "wx",
+      flag: fileExists ? 'w' : 'wx',
       mode: 0o600,
     });
     values = parseDevVars(source);
@@ -125,11 +99,9 @@ async function loadDevSecrets(): Promise<DevSecrets> {
   }
   await chmod(DEV_VARS_PATH, 0o600);
 
-  const botToken = values.BOT_TOKEN ?? "";
+  const botToken = values.BOT_TOKEN ?? '';
   if (!botTokenSchema.safeParse(botToken).success) {
-    throw new Error(
-      `Add BOT_TOKEN from @BotFather to ${DEV_VARS_PATH}, then run script again.`
-    );
+    throw new Error(`Add BOT_TOKEN from @BotFather to ${DEV_VARS_PATH}, then run script again.`);
   }
   const webhookSecret = values.WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -139,12 +111,10 @@ async function loadDevSecrets(): Promise<DevSecrets> {
 }
 
 async function applyLocalMigrations(): Promise<void> {
-  console.log("Applying local D1 migrations...");
-  const migrationProcess = spawn(
-    "wrangler",
-    ["d1", "migrations", "apply", "DB", "--local"],
-    { stdio: ["ignore", "inherit", "inherit"] }
-  );
+  console.log('Applying local D1 migrations...');
+  const migrationProcess = spawn('wrangler', ['d1', 'migrations', 'apply', 'DB', '--local'], {
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
   const exitCode = await waitForExit(migrationProcess);
   if (exitCode !== 0) {
     throw new Error(`Local D1 migration failed with exit code ${exitCode}.`);
@@ -153,8 +123,8 @@ async function applyLocalMigrations(): Promise<void> {
 
 function waitForExit(child: ChildProcess): Promise<number> {
   return new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", (exitCode) => resolve(exitCode ?? 1));
+    child.once('error', reject);
+    child.once('exit', exitCode => resolve(exitCode ?? 1));
   });
 }
 
@@ -164,16 +134,20 @@ async function run(): Promise<void> {
     timeoutSeconds: TELEGRAM_TIMEOUT_SECONDS,
   });
   const botInfo = await telegram.getMe();
+  const botUsername = botInfo.username;
+  if (!botUsername) {
+    throw new Error('Telegram getMe did not return a bot username.');
+  }
   await configureBotCommands(telegram);
   await applyLocalMigrations();
 
-  console.log("Starting the local Worker...");
+  console.log('Starting the local Worker...');
   const localWorker = await unstable_startWorker({
     bindings: {
-      BOT_NAME: { type: "plain_text", value: botInfo.first_name },
-      BOT_USERNAME: { type: "plain_text", value: botInfo.username },
+      BOT_NAME: { type: 'plain_text', value: botInfo.first_name },
+      BOT_USERNAME: { type: 'plain_text', value: botUsername },
     },
-    config: "wrangler.jsonc",
+    config: 'wrangler.jsonc',
   });
   try {
     await localWorker.ready;
@@ -187,14 +161,14 @@ async function run(): Promise<void> {
   const pollingBot = new Bot(secrets.botToken, {
     botInfo,
   });
-  pollingBot.use(async (context) => {
-    const response = await localWorker.fetch("http://local/", {
+  pollingBot.use(async context => {
+    const response = await localWorker.fetch('http://local/', {
       body: JSON.stringify(context.update),
       headers: {
-        "Content-Type": "application/json",
-        "X-Telegram-Bot-Api-Secret-Token": secrets.webhookSecret,
+        'Content-Type': 'application/json',
+        'X-Telegram-Bot-Api-Secret-Token': secrets.webhookSecret,
       },
-      method: "POST",
+      method: 'POST',
     });
     await response.body?.cancel();
     if (!response.ok) {
@@ -214,7 +188,7 @@ async function run(): Promise<void> {
       return;
     }
     stopping = true;
-    console.log("\nStopping local development...");
+    console.log('\nStopping local development...');
     if (pollingBot.isRunning()) {
       pollingStop ??= pollingBot.stop().catch(() => {
         /* empty */
@@ -223,29 +197,29 @@ async function run(): Promise<void> {
   };
   const onInterrupt = () => stop();
   const onTerminate = () => stop();
-  process.once("SIGINT", onInterrupt);
-  process.once("SIGTERM", onTerminate);
+  process.once('SIGINT', onInterrupt);
+  process.once('SIGTERM', onTerminate);
 
   try {
     polling = pollingBot.start({
       allowed_updates: [...BOT_ALLOWED_UPDATES],
       drop_pending_updates: true,
       onStart: () => {
-        console.log(`\nBot is ready: https://t.me/${botInfo.username}`);
-        console.log("Press Ctrl+C to stop it.\n");
+        console.log(`\nBot is ready: https://t.me/${botUsername}`);
+        console.log('Press Ctrl+C to stop it.\n');
       },
     });
     await polling;
     if (!stopping) {
-      throw new Error("Telegram polling stopped unexpectedly.");
+      throw new Error('Telegram polling stopped unexpectedly.');
     }
   } catch (error) {
     if (!stopping) {
       throw error;
     }
   } finally {
-    process.off("SIGINT", onInterrupt);
-    process.off("SIGTERM", onTerminate);
+    process.off('SIGINT', onInterrupt);
+    process.off('SIGTERM', onTerminate);
     if (!pollingStop && pollingBot.isRunning()) {
       pollingStop = pollingBot.stop();
     }
@@ -255,11 +229,12 @@ async function run(): Promise<void> {
     ]);
     await localWorker.dispose();
     if (stopping) {
-      console.log("Local development stopped.");
+      console.log('Local development stopped.');
     }
   }
 }
 
+// oxlint-disable-next-line unicorn/prefer-top-level-await -- CLI entrypoint catches failures to log a formatted message and set exitCode.
 run().catch((error: unknown) => {
   console.error(`\nLocal development failed: ${errorMessage(error)}`);
   process.exitCode = 1;

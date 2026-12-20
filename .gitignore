@@ -9,6 +9,7 @@ coverage/
 *.iml
 *.pem
 *.log
+*.tsbuildinfo
 .env*
 !.env.example
 !.env.example.*

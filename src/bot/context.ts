@@ -1,10 +1,10 @@
-import type { Context, MiddlewareFn } from "grammy";
+import type { Context, MiddlewareFn } from 'grammy';
 
-import { errorMessage } from "../error-message.ts";
-import { getTranslator, localeFromLanguageCode } from "../localization.ts";
-import type { Locale, Translate } from "../localization.ts";
-import type { UserPreferences } from "../storage/preferences-store.ts";
-import type { BotPreferencesStore } from "./dependencies.ts";
+import { errorMessage } from '../error-message.ts';
+import { getTranslator, localeFromLanguageCode } from '../localization.ts';
+import type { Locale, Translate } from '../localization.ts';
+import type { UserPreferences } from '../storage/preferences-store.ts';
+import type { BotPreferencesStore } from './dependencies.ts';
 
 interface LocalizationFlavor {
   locale: Locale;
@@ -29,14 +29,12 @@ export function localizationMiddleware(
         preferences = await preferencesStore.get(context.from.id);
       } catch (error) {
         preferencesAvailable = false;
-        console.error("Preferences storage read failed", {
+        console.error('Preferences storage read failed', {
           message: errorMessage(error),
         });
       }
     }
-    const locale =
-      preferences.language ??
-      localeFromLanguageCode(context.from?.language_code);
+    const locale = preferences.language ?? localeFromLanguageCode(context.from?.language_code);
     context.locale = locale;
     context.preferences = preferences;
     context.preferencesAvailable = preferencesAvailable;

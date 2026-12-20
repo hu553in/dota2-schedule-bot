@@ -1,6 +1,6 @@
-import type { EntityType } from "../api/pandascore.ts";
-import type { Page } from "../pagination.ts";
-import { cleanText } from "../text.ts";
+import type { EntityType } from '../api/pandascore.ts';
+import type { Page } from '../pagination.ts';
+import { cleanText } from '../text.ts';
 
 const MAX_NAME_LENGTH = 120;
 
@@ -11,7 +11,7 @@ export interface Favorite {
   type: EntityType;
 }
 
-export type FavoriteInput = Omit<Favorite, "createdAt">;
+export type FavoriteInput = Omit<Favorite, 'createdAt'>;
 
 interface FavoriteRow {
   created_at: number;
@@ -44,11 +44,7 @@ export class FavoritesStore {
     this.#database = database;
   }
 
-  async has(
-    userId: number | string,
-    type: EntityType,
-    id: number
-  ): Promise<boolean> {
+  async has(userId: number | string, type: EntityType, id: number): Promise<boolean> {
     const row = await this.#database
       .prepare(
         `SELECT 1 AS present FROM user_favorites
@@ -70,9 +66,7 @@ export class FavoritesStore {
     const normalizedUserId = String(userId);
     const [count, rows] = await Promise.all([
       this.#database
-        .prepare(
-          "SELECT COUNT(*) AS total FROM user_favorites WHERE user_id = ?"
-        )
+        .prepare('SELECT COUNT(*) AS total FROM user_favorites WHERE user_id = ?')
         .bind(normalizedUserId)
         .first<{ total: number }>(),
       this.#database

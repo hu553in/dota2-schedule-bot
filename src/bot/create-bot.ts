@@ -1,32 +1,32 @@
-import { Bot } from "grammy";
+import { Bot } from 'grammy';
 
-import { localizationMiddleware } from "./context.ts";
-import type { BotContext } from "./context.ts";
-import type { BotDependencies } from "./dependencies.ts";
-import { createInputRouter } from "./input.ts";
-import { registerLanguageHandlers } from "./language-handlers.ts";
-import { registerMatchHandlers } from "./match-handlers.ts";
-import { registerNavigationHandlers } from "./navigation.ts";
+import { localizationMiddleware } from './context.ts';
+import type { BotContext } from './context.ts';
+import type { BotDependencies } from './dependencies.ts';
+import { createInputRouter } from './input.ts';
+import { registerLanguageHandlers } from './language-handlers.ts';
+import { registerMatchHandlers } from './match-handlers.ts';
+import { registerNavigationHandlers } from './navigation.ts';
 import {
   answerCallbackAlert,
   privateCallbackOnly,
   readStoredToken,
   storedTokenKeyboard,
-} from "./runtime.ts";
-import { registerSearchHandlers } from "./search-handlers.ts";
-import { registerTimezoneHandlers } from "./timezone-handlers.ts";
-import { registerTokenHandlers } from "./token-handlers.ts";
+} from './runtime.ts';
+import { registerSearchHandlers } from './search-handlers.ts';
+import { registerTimezoneHandlers } from './timezone-handlers.ts';
+import { registerTokenHandlers } from './token-handlers.ts';
 
 const TELEGRAM_TIMEOUT_SECONDS = 2;
 
-export type { BotContext } from "./context.ts";
+export type { BotContext } from './context.ts';
 export type {
   BotApi,
   BotDependencies,
   BotFavoritesStore,
   BotPreferencesStore,
   BotTokenStore,
-} from "./dependencies.ts";
+} from './dependencies.ts';
 
 export function createBot(dependencies: BotDependencies): Bot<BotContext> {
   const { botInfo, botToken, preferencesStore } = dependencies;
@@ -37,7 +37,7 @@ export function createBot(dependencies: BotDependencies): Bot<BotContext> {
     },
   });
   bot.api.config.use((previous, method, payload, signal) => {
-    if (method === "sendMessage" || method === "editMessageText") {
+    if (method === 'sendMessage' || method === 'editMessageText') {
       return previous(
         method,
         {
@@ -51,7 +51,7 @@ export function createBot(dependencies: BotDependencies): Bot<BotContext> {
   });
 
   bot.use(localizationMiddleware(preferencesStore));
-  bot.on("callback_query:data", async (context, next) => {
+  bot.on('callback_query:data', async (context, next) => {
     if (await privateCallbackOnly(context)) {
       await next();
     }
@@ -66,23 +66,21 @@ export function createBot(dependencies: BotDependencies): Bot<BotContext> {
   registerMatchHandlers(bot, dependencies);
   bot.use(input.middleware());
 
-  bot.on("message:text", async (context) => {
-    if (context.chat.type !== "private") {
+  bot.on('message:text', async context => {
+    if (context.chat.type !== 'private') {
       return;
     }
     const stored = await readStoredToken(context, dependencies.tokenStore);
     await context.reply(
       context.t(
-        context.message.text.startsWith("/")
-          ? "search.unknownCommand"
-          : "search.unexpectedText"
+        context.message.text.startsWith('/') ? 'search.unknownCommand' : 'search.unexpectedText'
       ),
       { reply_markup: storedTokenKeyboard(context.t, stored) }
     );
   });
 
-  bot.on("callback_query:data", async (context) => {
-    await answerCallbackAlert(context, context.t("toasts.staleButton"));
+  bot.on('callback_query:data', async context => {
+    await answerCallbackAlert(context, context.t('toasts.staleButton'));
   });
 
   return bot;

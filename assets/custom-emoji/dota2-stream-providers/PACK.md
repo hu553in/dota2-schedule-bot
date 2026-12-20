@@ -27,7 +27,7 @@ standalone provider labels.
 Install [ImageMagick](https://imagemagick.org/), download a high-resolution icon from the relevant
 source and convert it to Telegram's static custom emoji format:
 
-```sh
+```bash
 magick input.png \
   -background none \
   -resize '88x88>' \
@@ -40,11 +40,11 @@ magick input.png \
 Use a transparent input when possible. If the source contains unwanted padding or a background,
 clean it before conversion. Verify the result with:
 
-```sh
+```bash
 magick identify -format '%f %wx%h\n' upload/*.webp
 ```
 
 Telegram accepts static custom emoji as PNG or WEBP at exactly 100x100 pixels. Create an independent
 pack through [@Stickers](https://t.me/Stickers), assign the ordinary emoji from the table, publish
 it, then replace the corresponding `customEmojiId` values in `src/bot/streams.ts` and run
-`bun check:all`.
+`bun run test && bun run build`.

@@ -1,16 +1,12 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-import {
-  botTokenSchema,
-  masterKeySchema,
-  webhookSecretSchema,
-} from "../src/config.ts";
+import { botTokenSchema, masterKeySchema, webhookSecretSchema } from '../src/config.ts';
 
 const TRAILING_SLASH_PATTERN = /\/$/u;
 
 const wranglerDeployOutputSchema = z.object({
   targets: z.array(z.string()),
-  type: z.literal("deploy"),
+  type: z.literal('deploy'),
   version: z.literal(1),
 });
 
@@ -34,12 +30,12 @@ interface BotIdentity {
 export function selectDeploymentSecrets(
   local: DeploymentVariables | null,
   environment: DeploymentVariables,
-  localPath = ".dev.vars"
+  localPath = '.dev.vars'
 ): DeploymentSecrets {
   const source = local ?? environment;
-  const botToken = source.BOT_TOKEN ?? "";
-  const webhookSecret = source.WEBHOOK_SECRET ?? "";
-  const location = local ? localPath : "the environment";
+  const botToken = source.BOT_TOKEN ?? '';
+  const webhookSecret = source.WEBHOOK_SECRET ?? '';
+  const location = local ? localPath : 'the environment';
 
   if (!botTokenSchema.safeParse(botToken).success) {
     throw new Error(`BOT_TOKEN is missing or invalid in ${location}.`);
@@ -53,27 +49,24 @@ export function selectDeploymentSecrets(
   return { botToken, useLocalSecrets: local !== null, webhookSecret };
 }
 
-export function workerDeployArguments(
-  bot: BotIdentity,
-  secretsFile: null | string
-): string[] {
-  const arguments_ = [
-    "deploy",
-    "--var",
+export function workerDeployArguments(bot: BotIdentity, secretsFile: null | string): string[] {
+  const deployArgs = [
+    'deploy',
+    '--var',
     `BOT_NAME:${bot.first_name}`,
-    "--var",
+    '--var',
     `BOT_USERNAME:${bot.username}`,
   ];
   if (secretsFile) {
-    arguments_.push("--secrets-file", secretsFile);
+    deployArgs.push('--secrets-file', secretsFile);
   }
-  return arguments_;
+  return deployArgs;
 }
 
 export function workerUrlFromDeployOutput(output: string): string {
   let deployment: z.infer<typeof wranglerDeployOutputSchema> | undefined;
   try {
-    for (const line of output.split("\n")) {
+    for (const line of output.split('\n')) {
       if (line.trim().length === 0) {
         continue;
       }
@@ -83,22 +76,20 @@ export function workerUrlFromDeployOutput(output: string): string {
       }
     }
   } catch (error) {
-    throw new Error("Wrangler wrote invalid deployment output.", {
+    throw new Error('Wrangler wrote invalid deployment output.', {
       cause: error,
     });
   }
 
-  const url = deployment?.targets.findLast((target) => {
+  const url = deployment?.targets.findLast(target => {
     if (!URL.canParse(target)) {
       return false;
     }
     const parsed = new URL(target);
-    return (
-      parsed.protocol === "https:" && parsed.hostname.endsWith(".workers.dev")
-    );
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.workers.dev');
   });
   if (!url) {
-    throw new Error("Wrangler did not report a workers.dev deployment URL.");
+    throw new Error('Wrangler did not report a workers.dev deployment URL.');
   }
-  return url.replace(TRAILING_SLASH_PATTERN, "");
+  return url.replace(TRAILING_SLASH_PATTERN, '');
 }

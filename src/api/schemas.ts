@@ -1,9 +1,9 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 function knownOrUnknown<T extends string>(schema: z.ZodType<T>) {
-  return z.string().transform((value): T | "unknown" => {
+  return z.string().transform((value): T | 'unknown' => {
     const parsed = schema.safeParse(value);
-    return parsed.success ? parsed.data : "unknown";
+    return parsed.success ? parsed.data : 'unknown';
   });
 }
 
@@ -32,7 +32,7 @@ const seriesReferenceSchema = z.object({
 });
 
 const matchStatusSchema = knownOrUnknown(
-  z.enum(["not_started", "running", "finished", "canceled", "postponed"])
+  z.enum(['not_started', 'running', 'finished', 'canceled', 'postponed'])
 );
 
 const opponentSchema = z.object({
@@ -46,12 +46,12 @@ const matchResultSchema = z.object({
 
 const matchTypeSchema = knownOrUnknown(
   z.enum([
-    "all_games_played",
-    "best_of",
-    "custom",
-    "first_to",
-    "ow_best_of",
-    "red_bull_home_ground",
+    'all_games_played',
+    'best_of',
+    'custom',
+    'first_to',
+    'ow_best_of',
+    'red_bull_home_ground',
   ])
 );
 

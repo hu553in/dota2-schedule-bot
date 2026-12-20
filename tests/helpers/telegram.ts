@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from 'vitest';
 
 export interface TelegramCall {
   method: string;
@@ -24,18 +24,15 @@ export class TelegramFake {
   constructor() {
     this.fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       const request = new Request(input, init);
-      const method = new URL(request.url).pathname.split("/").at(-1) ?? "";
-      const payload = request.body
-        ? ((await request.json()) as TelegramPayload)
-        : {};
+      const method = new URL(request.url).pathname.split('/').at(-1) ?? '';
+      const payload = request.body ? await request.json<TelegramPayload>() : {};
       this.calls.push({ method, payload });
       if (this.networkFailures.has(method)) {
         throw new TypeError(`${method} network failed`);
       }
       if (this.failures.has(method)) {
         return Response.json({
-          description:
-            this.failureDescriptions.get(method) ?? `${method} failed`,
+          description: this.failureDescriptions.get(method) ?? `${method} failed`,
           error_code: 400,
           ok: false,
         });
@@ -45,7 +42,7 @@ export class TelegramFake {
   }
 
   all(method: string): TelegramCall[] {
-    return this.calls.filter((call) => call.method === method);
+    return this.calls.filter(call => call.method === method);
   }
 
   last(method: string): TelegramCall | undefined {
