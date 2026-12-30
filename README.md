@@ -159,7 +159,8 @@ You need:
 
 - [Git](https://git-scm.com/downloads)
 - [Node.js](https://nodejs.org/en/download) in the range declared in `package.json`
-- [Bun](https://bun.sh/docs/installation)
+- [Bun](https://bun.sh/docs/installation) matching `packageManager` in
+  [`package.json`](package.json)
 - A free [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - A Telegram account
 
@@ -202,21 +203,18 @@ Do not upload `.dev.vars`, add it to Git, or send it to anyone.
 
 ### 4. Test the bot locally
 
-Start the local bot:
+Use a separate bot for local development. Long polling removes the bot's webhook and discards
+pending updates. Redeploying restores the webhook, but cannot recover discarded updates.
 
 ```bash
 bun dev
 ```
 
 On the first run, the script safely generates `PS_MASTER_KEY` and `WEBHOOK_SECRET` in `.dev.vars`,
-creates the local D1 database, applies its migrations, configures the Telegram commands, and prints
-the bot link. Open that link in Telegram and send `/start`. Local data is stored under `.wrangler/`.
+configures the Telegram commands, applies local D1 migrations, and prints the bot link. Open that
+link in Telegram and send `/start`. Local data is stored under `.wrangler/`.
 
 Press `Ctrl+C` in the terminal to stop the bot.
-
-Local development uses Telegram long polling, which removes any existing webhook for the same bot.
-After the production bot is deployed, either use a second BotFather bot for local development or run
-`bun run deploy` again when local testing is finished.
 
 ### 5. Create the Cloudflare database
 
@@ -229,7 +227,7 @@ bun wrangler login
 Create the production D1 database:
 
 ```bash
-bun wrangler d1 create d2-schedule-bot
+bun wrangler d1 create d2-schedule-bot --update-config=false
 ```
 
 Wrangler prints a `database_id` UUID. Open `wrangler.jsonc` and replace the existing `database_id`
@@ -244,9 +242,9 @@ Deploy the Worker and connect it to Telegram:
 bun run deploy
 ```
 
-The command uploads the secrets from `.dev.vars`, applies remote D1 migrations, deploys the Worker,
-configures the protected Telegram webhook and English and Russian commands, and verifies the final
-webhook URL. When it finishes successfully, open the bot in Telegram and send `/start`.
+Confirm the deployment when prompted. The command applies remote D1 migrations and deploys the
+Worker with the secrets from `.dev.vars`. It sets and verifies the Telegram webhook, then configures
+the English and Russian commands. Open the bot in Telegram and send `/start`.
 
 Keep a secure backup of `.dev.vars`. In particular, `PS_MASTER_KEY` must not change after users have
 connected PandaScore tokens: a different key cannot decrypt the existing tokens. Re-running
@@ -281,13 +279,15 @@ the corresponding public `customEmojiId` values in `src/bot/streams.ts`.
 
 ### Automatic deployment from Git
 
-The manual deployment above is enough to run the bot. To deploy future changes automatically, fork
-this repository to your GitHub account and connect that fork through Cloudflare Workers Builds:
+For automatic deployments, fork the repository and push your updated `wrangler.jsonc` to the fork's
+`main` branch. Check the Worker name, D1 `database_id`, and public variables before connecting the
+fork to Cloudflare Workers Builds.
 
 1. Open the Worker in Cloudflare -> **Settings** -> **Build** and connect the GitHub repository.
 2. Under **API token**, select or create a token that can deploy Workers and has **Account** ->
    **D1** -> **Edit** for the target account.
-3. Set the production branch to `main`.
+3. Set the production branch to `main` and the build variable `NODE_VERSION` to a Node.js version
+   matching `engines.node` in [package.json](package.json).
 4. Set the build command to `bun run test && bun run build`.
 5. Set the deploy command to `bun run deploy`.
 6. Disable non-production branch builds unless you need preview deployments.
@@ -369,8 +369,8 @@ tools.
 bun check:all
 ```
 
-Use `bun check:fix` to apply supported fixes before the full check, or `bun check:static` for
-offline static checks.
+Run `bun check:fix` to apply supported fixes before the full check. For static checks only, use
+`bun check:static` or `bun check:static:fix`.
 
 ## Tech stack
 

@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "build": "wrangler deploy --dry-run",
-    "check:all": "bun check:static && bun run build && bun check:vulns && bun run test --coverage",
+    "check:all": "bun check:static && bun check:vulns && bun run test --coverage && bun run build",
     "check:fix": "bun lint:fix && bun check:all",
     "check:static": "bun lint && lefthook validate && actionlint && bun check && knip",
     "check:static:fix": "bun lint:fix && lefthook validate && actionlint && bun check && knip",
@@ -28,22 +28,26 @@
   "dependencies": {
     "@grammyjs/parse-mode": "^2.3.0",
     "@grammyjs/stateless-question": "^4.0.0",
-    "grammy": "^1.48.0",
-    "i18next": "^27.2.15",
+    "grammy": "^1.48.1",
+    "i18next": "^27.2.17",
     "ky": "^2.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@types/node": "^26.6.12",
     "@vitest/coverage-istanbul": "^5.1.2",
-    "knip": "^6.56.2",
+    "knip": "^6.59.0",
     "lefthook": "^2.3.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": "^26.12.0"
   },
-  "packageManager": "bun@1.5.0"
+  "packageManager": "bun@1.5.0",
+  "trustedDependencies": [
+    "esbuild",
+    "workerd"
+  ]
 }

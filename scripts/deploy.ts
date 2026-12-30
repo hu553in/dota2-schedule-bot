@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 
@@ -95,8 +97,23 @@ async function run(): Promise<void> {
     throw new Error('Telegram getMe did not return a bot username.');
   }
 
+  const { CI, WORKERS_CI, CF_PAGES } = process.env;
+  const inCI = CI !== 'false' && [CI, WORKERS_CI, CF_PAGES].some(Boolean);
+  if (process.stdin.isTTY && process.stdout.isTTY && !inCI) {
+    using prompt = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await Promise.race([
+      prompt.question(
+        `Apply remote D1 migrations and deploy @${username}? D1 may be temporarily unavailable. [y/N] `
+      ),
+      once(prompt, 'close').then(() => ''),
+    ]);
+    if (!/^(?:y|yes)$/iu.test(answer.trim())) {
+      throw new Error('Deployment cancelled.');
+    }
+  }
+
   console.log('Applying remote D1 migrations...');
-  await runWrangler(['d1', 'migrations', 'apply', 'DB', '--remote']);
+  await runWrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--force']);
 
   console.log('Deploying the Worker...');
   const webhookUrl = await deployWorker(
