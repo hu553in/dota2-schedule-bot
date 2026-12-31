@@ -13,7 +13,7 @@
     "check:all": "bun check:static && bun check:vulns && bun run test --coverage && bun run build",
     "check:fix": "bun lint:fix && bun check:all",
     "check:static": "bun lint && lefthook validate && actionlint && bun check && knip",
-    "check:static:fix": "bun lint:fix && lefthook validate && actionlint && bun check && knip",
+    "check:static:fix": "bun lint:fix && bun check:static",
     "check:types": "bun types:worker && bun check",
     "check:vulns": "bun audit --prod --audit-level=high",
     "deploy": "bun scripts/deploy.ts",

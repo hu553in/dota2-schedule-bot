@@ -173,8 +173,7 @@ On Windows, use WSL or Git Bash for the commands in this guide.
 3. Choose a username ending in `bot`, for example `my_dota_schedule_bot`.
 4. Copy the bot token returned by BotFather. Treat it like a password and never publish it.
 
-The token looks similar to `123456789:AA...`. You will add it to a local configuration file in the
-next step.
+Repeat these steps to create a separate bot for local testing. Keep the production token for step 6.
 
 ### 3. Download and configure the project
 
@@ -190,8 +189,8 @@ if [ ! -e .dev.vars ] && [ ! -L .dev.vars ]; then
 fi
 ```
 
-Open `.dev.vars` in any text editor and replace only the `BOT_TOKEN` value with the token from
-BotFather. Leave the other two placeholders unchanged for now:
+Set `BOT_TOKEN` in `.dev.vars` to the **test bot's token**. Leave the other two placeholders
+unchanged for now:
 
 ```env
 BOT_TOKEN=123456789:replace-with-the-real-bot-token
@@ -203,8 +202,8 @@ Do not upload `.dev.vars`, add it to Git, or send it to anyone.
 
 ### 4. Test the bot locally
 
-Use a separate bot for local development. Long polling removes the bot's webhook and discards
-pending updates. Redeploying restores the webhook, but cannot recover discarded updates.
+Before each `bun dev`, check that `.dev.vars` selects the test bot. Long polling removes that bot's
+webhook and discards pending updates.
 
 ```bash
 bun dev
@@ -236,7 +235,8 @@ top-level Worker `name` if you want a different name in the Cloudflare dashboard
 
 ### 6. Deploy the bot
 
-Deploy the Worker and connect it to Telegram:
+Replace `BOT_TOKEN` in `.dev.vars` with the **production bot's token**. For a redeployment, restore
+the production `PS_MASTER_KEY` and `WEBHOOK_SECRET` from your backup.
 
 ```bash
 bun run deploy
@@ -291,7 +291,7 @@ fork to Cloudflare Workers Builds.
 4. Set the build command to `bun run test && bun run build`.
 5. Set the deploy command to `bun run deploy`.
 6. Disable non-production branch builds unless you need preview deployments.
-7. Add `BOT_TOKEN` and `WEBHOOK_SECRET` as build secrets. Use the same values as in `.dev.vars`.
+7. Add the production `BOT_TOKEN` and `WEBHOOK_SECRET` from step 6 as build secrets.
 
 The initial manual deployment already creates the Worker's runtime secrets. Do not delete
 `BOT_TOKEN`, `PS_MASTER_KEY`, or `WEBHOOK_SECRET` from **Variables and Secrets**. Workers Builds
@@ -362,8 +362,8 @@ Cloudflare account and use a private D1 database. The complete source is availab
 
 ## Development
 
-Requires `actionlint` for local checks and `cog` for commit hooks, in addition to the self-hosting
-tools.
+Requires `actionlint` and `shellcheck` for local checks and `cog` for commit hooks, in addition to
+the self-hosting tools.
 
 ```bash
 bun check:all
