@@ -14,7 +14,6 @@
     "check:fix": "bun lint:fix && bun check:all",
     "check:static": "bun lint && lefthook validate && actionlint && bun check && knip",
     "check:static:fix": "bun lint:fix && bun check:static",
-    "check:types": "bun types:worker && bun check",
     "check:vulns": "bun audit --prod --audit-level=high",
     "deploy": "bun scripts/deploy.ts",
     "deps:yolo": "bun update -i --minimum-release-age=0 && rm bun.lock && bun i --minimum-release-age=0 && bun dedupe --check",
@@ -46,8 +45,5 @@
     "node": "^26.12.0"
   },
   "packageManager": "bun@1.5.0",
-  "trustedDependencies": [
-    "esbuild",
-    "workerd"
-  ]
+  "trustedDependencies": []
 }

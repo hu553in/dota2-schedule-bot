@@ -29,22 +29,22 @@ perf = "error"
 suspicious = "error"
 
 [lint.rules]
+# Command handlers and deploy scripts import focused modules directly without barrel wrappers.
 "import/max-dependencies" = "off"
+# Keep related handlers and test scenarios together.
 "max-lines" = "off"
 "max-lines-per-function" = "off"
 "no-alert" = "error"
 "no-use-before-define" = ["error", { functions = false }]
 "prefer-const" = "error"
-"typescript/ban-ts-comment" = [
-  "error",
-  { minimumDescriptionLength = 3, "ts-check" = false, "ts-expect-error" = "allow-with-description" },
-]
 "typescript/no-confusing-void-expression" = ["error", { ignoreArrowShorthand = true }]
 "typescript/no-explicit-any" = "error"
+# Library and platform types are mutable.
 "typescript/prefer-readonly-parameter-types" = "off"
 "typescript/return-await" = ["error", "always"]
 "typescript/strict-boolean-expressions" = ["error", { allowNullableString = true }]
 
+# Tests build partial mocks, use asymmetric matchers, inspect spy methods, and pass translation keys to expect().
 [[lint.overrides]]
 files = ["tests/**/*.ts"]
 

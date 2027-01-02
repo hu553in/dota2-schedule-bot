@@ -12,19 +12,12 @@ and its data in your own accounts, follow the [step-by-step self-hosting guide](
 
 ## What it does
 
-- Searches PandaScore Dota 2 teams and tournament seasons
-- Shows upcoming, live, and completed matches with pagination
-- Links available broadcasts on upcoming and live matches, with optional Telegram Premium provider
-  icons for self-hosted bots
-- Groups every stage under its complete tournament season
-- Shows the tournament and exact stage for team matches
-- Hides matches where both participants are still unknown
-- Displays completed and live scores with Telegram digit emoji
-- Saves teams and complete tournament seasons as per-user favorites
-- Supports English and Russian UI, dates, commands, and setup instructions
-- Supports Telegram-localized dates or a manually saved UTC offset
+- Finds Dota 2 teams and tournament seasons through PandaScore
+- Shows live, upcoming, and completed matches with scores, stages, and broadcast links
+- Groups every stage of a tournament into one season
+- Saves teams and seasons as favorites
+- Works in English and Russian, with dates in the device time zone or at a saved UTC offset
 - Stores each user's PandaScore token encrypted in D1
-- Runs production updates through a secret-protected Telegram webhook
 
 ## Requirements for users
 
@@ -51,8 +44,7 @@ The bot immediately tries to delete the message, validates the token against Pan
 it only after both operations succeed. If Telegram cannot delete the message, the token is not
 saved. Delete the message manually, rotate the token in PandaScore, and try again.
 
-Use **Check** or `/status` to validate the saved token later. Replacing or deleting a token does not
-remove favorites.
+Use **Check** or `/status` to validate the saved token later.
 
 ### Find a team
 
@@ -66,8 +58,7 @@ Every team match includes its tournament season and exact stage. Match cards als
 current scheduled or actual start time, UTC offset when set manually, the correct series format such
 as `BO3` or `FT3`, score when available, and links to available upcoming or live broadcasts.
 
-If nothing is found, reply to the same prompt with another or shorter name. No additional retry
-button is required.
+If nothing is found, reply to the same prompt with another or shorter name.
 
 ### Find a tournament
 
@@ -77,17 +68,14 @@ button is required.
 3. Select the complete season, such as `Esports World Cup · 2026`.
 4. Browse matches from all stages through the same live, upcoming, and results tabs.
 
-PandaScore exposes individual stages as tournaments inside a series. The bot deliberately presents
-the series as one user-facing tournament season. Favorites therefore save the complete season, not
-one playoff, qualifier, group, or survival stage. The exact PandaScore stage remains visible on each
-match.
+PandaScore models each stage as a separate tournament inside a series. The bot shows the series as
+one season, so a favorite saves the whole season. Each match still names its exact stage.
 
 ### Browse matches
 
-- **Live now** opens by default and always occupies its own keyboard row.
+- **Live now** opens by default.
 - **Upcoming** shows scheduled matches in chronological order.
 - **Results** shows only matches PandaScore marks as finished, newest first.
-- Every list uses the same previous and next pagination controls.
 - A match with one unknown participant remains visible as `Participant TBD`.
 - A match with both participants unknown is omitted.
 - Live and completed scores use digit emoji; an unavailable score is shown as `❔`.
@@ -158,9 +146,8 @@ terminal.
 You need:
 
 - [Git](https://git-scm.com/downloads)
-- [Node.js](https://nodejs.org/en/download) in the range declared in `package.json`
-- [Bun](https://bun.sh/docs/installation) matching `packageManager` in
-  [`package.json`](package.json)
+- [Node.js](https://nodejs.org/en/download) in the range declared in [package.json](package.json)
+- [Bun](https://bun.sh/docs/installation) matching `packageManager` in [package.json](package.json)
 - A free [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - A Telegram account
 
@@ -189,16 +176,8 @@ if [ ! -e .dev.vars ] && [ ! -L .dev.vars ]; then
 fi
 ```
 
-Set `BOT_TOKEN` in `.dev.vars` to the **test bot's token**. Leave the other two placeholders
-unchanged for now:
-
-```env
-BOT_TOKEN=123456789:replace-with-the-real-bot-token
-PS_MASTER_KEY=replace_with_base64_encoded_32_random_bytes
-WEBHOOK_SECRET=replace_with_random_secret
-```
-
-Do not upload `.dev.vars`, add it to Git, or send it to anyone.
+Set `BOT_TOKEN` in `.dev.vars` to the **test bot's token**. Leave the other two values unchanged:
+`bun dev` generates them. Do not upload `.dev.vars`, add it to Git, or send it to anyone.
 
 ### 4. Test the bot locally
 
@@ -263,19 +242,11 @@ the bot and open **Edit Bot**:
 
 ### 8. Optional: enable Premium stream-provider icons
 
-The public [`Dota 2 Stream Providers`](https://t.me/addemoji/Dota2StreamProviders) pack and its IDs
-are already configured. If the account that owns the bot has Telegram Premium, set
-`TELEGRAM_PREMIUM` to `"true"` in `wrangler.jsonc`, run `bun run test && bun run build`, and then
-`bun run deploy`. Users do not need Premium. Otherwise, keep the default `"false"` and the bot will
-use complete text links. The ordinary emoji assigned while creating the pack exist only as
-Telegram's mandatory custom-emoji placeholders. Telegram may display a placeholder in system
-notifications or forwarded messages where the custom emoji cannot be rendered; the bot never uses it
-as a standalone provider label.
-
-To rebuild an icon or create an independent pack, follow the short
-[`PACK.md`](assets/custom-emoji/dota2-stream-providers/PACK.md) guide. The repository keeps only the
-ready-to-upload WEBP files, source references and conversion instructions. For another pack, replace
-the corresponding public `customEmojiId` values in `src/bot/streams.ts`.
+The public [`Dota 2 Stream Providers`](https://t.me/addemoji/Dota2StreamProviders) pack is already
+configured. If the account that owns the bot has Telegram Premium, set `TELEGRAM_PREMIUM` to
+`"true"` in `wrangler.jsonc` and run `bun run deploy`. Users do not need Premium. With the default
+`"false"`, the bot shows text links. To rebuild an icon or use your own pack, follow
+[`PACK.md`](assets/custom-emoji/dota2-stream-providers/PACK.md).
 
 ### Automatic deployment from Git
 
@@ -299,9 +270,7 @@ uses its own build secrets.
 
 Cloudflare configuration references:
 
-- [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
 - [Build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
-- [Build image and runtime versions](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 - [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
 - [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 - [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
@@ -322,8 +291,10 @@ Runtime configuration is validated in `src/config.ts`.
 
 `bun dev` and `bun run deploy` synchronize `BOT_NAME` and `BOT_USERNAME` with the BotFather bot.
 `WEBHOOK_SECRET` must have the same value in the deployed Worker and in the environment that runs
-`bun run deploy`. `TELEGRAM_PREMIUM` accepts only `"true"` or `"false"`; valid provider IDs are
-still required before the enabled mode can render custom emoji.
+`bun run deploy`. `TELEGRAM_PREMIUM` accepts only `"true"` or `"false"`.
+
+Each PandaScore request times out after 3.5 seconds. One retry is allowed, within 5 seconds in
+total. Search, match, and favorite pages hold six entries. Bot messages disable link previews.
 
 ## Data and security
 
@@ -341,25 +312,6 @@ Webhook requests must contain the configured Telegram secret header. Bot interac
 private chats, sensitive messages are deleted before persistence, and errors are logged without
 secret values.
 
-Users who do not want to trust the hosted instance can deploy this repository in their own
-Cloudflare account and use a private D1 database. The complete source is available at
-[github.com/hu553in/dota2-schedule-bot](https://github.com/hu553in/dota2-schedule-bot).
-
-## Runtime behavior
-
-- Production uses Telegram webhooks; local development uses long polling
-- PandaScore calls use bounded request and total timeouts with one library-managed GET retry
-- Search, match, and favorite pages contain six entries
-- A tournament favorite is a PandaScore series; individual stages are never saved separately
-- Translations are static JSON resources loaded with i18next, not database records
-- User language and UTC offset are loaded from D1 for each update
-- Dates use the device language and time zone through Telegram in automatic mode, or the saved
-  language and UTC offset in manual mode
-- Link previews are disabled in bot messages
-- Broadcast labels and all parenthesized details are links; configured Premium icons replace only
-  known provider names
-- Cloudflare observability is enabled in `wrangler.jsonc`
-
 ## Development
 
 Requires `actionlint` and `shellcheck` for local checks and `cog` for commit hooks, in addition to
@@ -369,8 +321,9 @@ the self-hosting tools.
 bun check:all
 ```
 
-Run `bun check:fix` to apply supported fixes before the full check. For static checks only, use
-`bun check:static` or `bun check:static:fix`.
+Run `bun check:static` to skip vulnerability, test, and build checks. Use `bun check:fix` or
+`bun check:static:fix` to apply fixes first. Run the tests alone with `bun run test`. Plain
+`bun test` does not work here because the suite needs Vitest's Workers runtime.
 
 ## Tech stack
 
@@ -379,7 +332,7 @@ Run `bun check:fix` to apply supported fixes before the full check. For static c
 - grammY and grammY plugins
 - PandaScore REST API
 - i18next, ky, Zod
-- Vitest with the Cloudflare Workers pool
+- Vitest with `@cloudflare/vitest-plugin`
 
 ## License
 

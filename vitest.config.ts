@@ -29,7 +29,7 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'istanbul',
-      reporter: ['text', 'json-summary'],
+      reporter: ['text'],
       reportsDirectory: 'coverage',
       thresholds: {
         branches: 90,
